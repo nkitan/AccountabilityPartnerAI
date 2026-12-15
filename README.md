@@ -196,3 +196,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - UI components from [React Native Paper](https://reactnativepaper.com/)
 - Icons from [Ionicons](https://ionic.io/ionicons)
 - Inspired by habit-building methodologies from James Clear's "Atomic Habits"
+## License
+
+MIT — see [LICENSE](LICENSE).
