@@ -73,7 +73,7 @@ src/
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/nkitan/AccountabilityPartnerAI.git
    cd AccountabilityPartnerAI
    ```
 
@@ -178,6 +178,16 @@ The AI Partner Service provides contextual responses based on:
 - 🔄 **Data Visualization**: Basic stats implemented, charts needed
 - 🔄 **AI Integration**: Mock service ready for real AI connection
 
+## 🧑‍💻 Development
+
+There are no `test`/`lint` scripts in `package.json`. Type-check with the
+bundled TypeScript compiler:
+
+```bash
+npx tsc --noEmit   # TypeScript check (tsconfig.json)
+npm start          # Expo dev server (see Available Scripts above)
+```
+
 ## 🤝 Contributing
 
 1. Fork the repository
@@ -196,6 +206,3 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - UI components from [React Native Paper](https://reactnativepaper.com/)
 - Icons from [Ionicons](https://ionic.io/ionicons)
 - Inspired by habit-building methodologies from James Clear's "Atomic Habits"
-## License
-
-MIT — see [LICENSE](LICENSE).
