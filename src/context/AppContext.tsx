@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { v7 as uuidv7 } from 'uuid';
-import { User } from '../types';
+import { User, Habit, CheckIn, Conversation, Reward, Settings } from '../types';
 
 // Define notification type
 export interface Notification {
@@ -13,7 +13,16 @@ export interface Notification {
   timestamp: string;
   read: boolean;
   type: 'reminder' | 'streak' | 'achievement' | 'message' | 'system';
+  relatedHabitId?: string;
 }
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'light',
+  notificationsEnabled: true,
+  soundEnabled: true,
+  vibrationEnabled: true,
+  reminderTime: '09:00',
+};
 
 interface AppContextType {
   isFirstLaunch: boolean;
@@ -33,6 +42,19 @@ interface AppContextType {
     trigger: Notifications.NotificationTriggerInput,
     type?: Notification['type']
   ) => Promise<string | null>;
+  habits: Habit[];
+  addHabit: (habit: Habit) => void;
+  updateHabit: (habit: Habit) => void;
+  deleteHabit: (habitId: string) => void;
+  checkIns: CheckIn[];
+  addCheckIn: (checkIn: CheckIn) => void;
+  conversation: Conversation | null;
+  rewards: Reward[];
+  addReward: (reward: Reward) => void;
+  claimReward: (rewardId: string) => void;
+  settings: Settings;
+  updateSettings: (settings: Partial<Settings>) => void;
+  resetApp: () => Promise<void>;
 }
 
 const defaultContext: AppContextType = {
@@ -48,6 +70,19 @@ const defaultContext: AppContextType = {
   clearNotifications: () => {},
   expoPushToken: '',
   scheduleNotification: async () => null,
+  habits: [],
+  addHabit: () => {},
+  updateHabit: () => {},
+  deleteHabit: () => {},
+  checkIns: [],
+  addCheckIn: () => {},
+  conversation: null,
+  rewards: [],
+  addReward: () => {},
+  claimReward: () => {},
+  settings: DEFAULT_SETTINGS,
+  updateSettings: () => {},
+  resetApp: async () => {},
 };
 
 const AppContext = createContext<AppContextType>(defaultContext);
@@ -76,6 +111,11 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [expoPushToken, setExpoPushToken] = useState<string>('');
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
+  const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [rewards, setRewards] = useState<Reward[]>([]);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
   // Register for push notifications
   useEffect(() => {
@@ -175,7 +215,36 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
         if (notificationsData) {
           setNotifications(JSON.parse(notificationsData));
         }
-        
+
+        // Load habits, check-ins, rewards, settings and conversation
+        const habitsData = await AsyncStorage.getItem('habits');
+        if (habitsData) {
+          setHabits(JSON.parse(habitsData));
+        }
+
+        const checkInsData = await AsyncStorage.getItem('checkIns');
+        if (checkInsData) {
+          setCheckIns(JSON.parse(checkInsData));
+        }
+
+        const rewardsData = await AsyncStorage.getItem('rewards');
+        if (rewardsData) {
+          setRewards(JSON.parse(rewardsData));
+        }
+
+        const settingsData = await AsyncStorage.getItem('settings');
+        if (settingsData) {
+          const savedSettings: Settings = { ...DEFAULT_SETTINGS, ...JSON.parse(settingsData) };
+          setSettings(savedSettings);
+          // Keep the navigator's dark-mode flag in sync with the saved theme.
+          setIsDarkMode(savedSettings.theme === 'dark');
+        }
+
+        const conversationData = await AsyncStorage.getItem('conversation');
+        if (conversationData) {
+          setConversation(JSON.parse(conversationData));
+        }
+
         setIsLoading(false);
       } catch (error) {
         console.error('Error loading initial data:', error);
@@ -236,6 +305,80 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       saveNotifications();
     }
   }, [notifications, isLoading]);
+
+  // Save habits when they change
+  useEffect(() => {
+    const saveHabits = async () => {
+      try {
+        await AsyncStorage.setItem('habits', JSON.stringify(habits));
+      } catch (error) {
+        console.error('Error saving habits:', error);
+      }
+    };
+    if (!isLoading) {
+      saveHabits();
+    }
+  }, [habits, isLoading]);
+
+  // Save check-ins when they change
+  useEffect(() => {
+    const saveCheckIns = async () => {
+      try {
+        await AsyncStorage.setItem('checkIns', JSON.stringify(checkIns));
+      } catch (error) {
+        console.error('Error saving check-ins:', error);
+      }
+    };
+    if (!isLoading) {
+      saveCheckIns();
+    }
+  }, [checkIns, isLoading]);
+
+  // Save rewards when they change
+  useEffect(() => {
+    const saveRewards = async () => {
+      try {
+        await AsyncStorage.setItem('rewards', JSON.stringify(rewards));
+      } catch (error) {
+        console.error('Error saving rewards:', error);
+      }
+    };
+    if (!isLoading) {
+      saveRewards();
+    }
+  }, [rewards, isLoading]);
+
+  // Save settings when they change
+  useEffect(() => {
+    const saveSettings = async () => {
+      try {
+        await AsyncStorage.setItem('settings', JSON.stringify(settings));
+      } catch (error) {
+        console.error('Error saving settings:', error);
+      }
+    };
+    if (!isLoading) {
+      saveSettings();
+    }
+  }, [settings, isLoading]);
+
+  // Save conversation when it changes
+  useEffect(() => {
+    const saveConversation = async () => {
+      try {
+        if (conversation) {
+          await AsyncStorage.setItem('conversation', JSON.stringify(conversation));
+        } else {
+          await AsyncStorage.removeItem('conversation');
+        }
+      } catch (error) {
+        console.error('Error saving conversation:', error);
+      }
+    };
+    if (!isLoading) {
+      saveConversation();
+    }
+  }, [conversation, isLoading]);
 
   // Toggle theme and save preference
   const toggleTheme = async () => {
@@ -315,6 +458,73 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     }
   };
 
+  // Habit CRUD (persisted via the effects above)
+  const addHabit = (habit: Habit) => {
+    setHabits(prev => [habit, ...prev]);
+  };
+
+  const updateHabit = (habit: Habit) => {
+    setHabits(prev => prev.map(h => (h.id === habit.id ? habit : h)));
+  };
+
+  const deleteHabit = (habitId: string) => {
+    setHabits(prev => prev.filter(h => h.id !== habitId));
+    setCheckIns(prev => prev.filter(checkIn => checkIn.habitId !== habitId));
+  };
+
+  const addCheckIn = (checkIn: CheckIn) => {
+    setCheckIns(prev => [checkIn, ...prev]);
+  };
+
+  const addReward = (reward: Reward) => {
+    setRewards(prev => [reward, ...prev]);
+  };
+
+  // Spend the reward's cost from the user's balance and mark it claimed.
+  const claimReward = (rewardId: string) => {
+    const reward = rewards.find(r => r.id === rewardId);
+    if (!reward || !reward.unlocked || reward.claimed) return;
+    if (!user || user.virtualCurrency < reward.cost) return;
+    setUser({ ...user, virtualCurrency: user.virtualCurrency - reward.cost });
+    setRewards(prev => prev.map(r => (r.id === rewardId ? { ...r, claimed: true } : r)));
+  };
+
+  const updateSettings = (partial: Partial<Settings>) => {
+    setSettings({ ...settings, ...partial });
+    if (partial.theme) {
+      setIsDarkMode(partial.theme === 'dark');
+    }
+  };
+
+  // Wipe all persisted app data and return to first-launch state.
+  const resetApp = async () => {
+    try {
+      await AsyncStorage.multiRemove([
+        'isFirstLaunch',
+        'user',
+        'isDarkMode',
+        'notifications',
+        'habits',
+        'checkIns',
+        'rewards',
+        'settings',
+        'conversation',
+      ]);
+    } catch (error) {
+      console.error('Error resetting app data:', error);
+    }
+    setHabits([]);
+    setCheckIns([]);
+    setRewards([]);
+    setConversation(null);
+    setSettings(DEFAULT_SETTINGS);
+    setUser(null);
+    setNotifications([]);
+    setIsDarkMode(false);
+    setIsFirstLaunch(true);
+    setExpoPushToken('');
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -330,6 +540,19 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
         clearNotifications,
         expoPushToken,
         scheduleNotification,
+        habits,
+        addHabit,
+        updateHabit,
+        deleteHabit,
+        checkIns,
+        addCheckIn,
+        conversation,
+        rewards,
+        addReward,
+        claimReward,
+        settings,
+        updateSettings,
+        resetApp,
       }}
     >
       {!isLoading && children}
