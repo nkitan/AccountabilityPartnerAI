@@ -22,7 +22,7 @@ const RewardsScreen: React.FC = () => {
       unlocked: true,
       claimed: false,
       unlockedAt: new Date().toISOString(),
-      category: 'achievement' as any
+      category: 'achievement'
     };
     
     addReward(newReward);

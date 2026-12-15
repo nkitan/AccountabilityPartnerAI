@@ -9,21 +9,28 @@ import { useAppContext } from '../context/AppContext';
 type HabitDetailsRouteProp = RouteProp<RootStackParamList, 'HabitDetails'>;
 type HabitDetailsNavigationProp = NativeStackNavigationProp<RootStackParamList, 'HabitDetails'>;
 
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
 const HabitDetailsScreen: React.FC = () => {
   const theme = useTheme();
   const route = useRoute<HabitDetailsRouteProp>();
   const navigation = useNavigation<HabitDetailsNavigationProp>();
   const { habits } = useAppContext();
-  
+
   const { habitId } = route.params;
   const habit = habits.find(h => h.id === habitId);
-  
+
   if (!habit) {
     return (
       <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         <Text style={{ color: theme.colors.text }}>Habit not found</Text>
-        <Button 
-          mode="contained" 
+        <Button
+          mode="contained"
           onPress={() => navigation.goBack()}
           style={{ marginTop: 20, backgroundColor: theme.colors.primary }}
         >
@@ -32,26 +39,57 @@ const HabitDetailsScreen: React.FC = () => {
       </View>
     );
   }
-  
+
+  const details: { label: string; value: string }[] = [
+    { label: 'Category', value: habit.category.charAt(0).toUpperCase() + habit.category.slice(1) },
+    { label: 'Frequency', value: habit.frequency.charAt(0).toUpperCase() + habit.frequency.slice(1) },
+    { label: 'Status', value: habit.active ? 'Active' : 'Paused' },
+    { label: 'Start date', value: formatDate(habit.startDate) },
+    { label: 'Current streak', value: `${habit.streakCount} day${habit.streakCount === 1 ? '' : 's'}` },
+    { label: 'Longest streak', value: `${habit.longestStreak} day${habit.longestStreak === 1 ? '' : 's'}` },
+    { label: 'Total completions', value: `${habit.completedDates.length}` },
+    { label: 'Created', value: formatDate(habit.createdAt) },
+  ];
+
   return (
-    <ScrollView 
+    <ScrollView
       style={[styles.container, { backgroundColor: theme.colors.background }]}
       contentContainerStyle={styles.contentContainer}
     >
       <Title style={[styles.title, { color: theme.colors.text }]}>
         {habit.title}
       </Title>
-      
-      <Text style={[styles.description, { color: theme.colors.text }]}>
-        {habit.description}
-      </Text>
-      
-      <Text style={[styles.placeholder, { color: theme.colors.placeholder }]}>
-        Habit details screen to be implemented
-      </Text>
-      
-      <Button 
-        mode="contained" 
+
+      {!!habit.description && (
+        <Text style={[styles.description, { color: theme.colors.text }]}>
+          {habit.description}
+        </Text>
+      )}
+
+      <View style={[styles.detailsCard, { backgroundColor: theme.colors.surface }]}>
+        {details.map((detail, index) => (
+          <View
+            key={detail.label}
+            style={[
+              styles.detailRow,
+              index < details.length - 1 && {
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: theme.colors.outline,
+              },
+            ]}
+          >
+            <Text style={[styles.detailLabel, { color: theme.colors.placeholder }]}>
+              {detail.label}
+            </Text>
+            <Text style={[styles.detailValue, { color: theme.colors.text }]}>
+              {detail.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      <Button
+        mode="contained"
         onPress={() => navigation.navigate('EditHabit', { habitId })}
         style={[styles.button, { backgroundColor: theme.colors.primary }]}
       >
@@ -67,7 +105,6 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: 16,
-    alignItems: 'center',
   },
   title: {
     fontSize: 24,
@@ -77,10 +114,24 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 16,
     marginBottom: 24,
-    textAlign: 'center',
   },
-  placeholder: {
-    marginBottom: 40,
+  detailsCard: {
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    marginBottom: 24,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  detailLabel: {
+    fontSize: 14,
+  },
+  detailValue: {
+    fontSize: 16,
+    fontWeight: '600',
   },
   button: {
     paddingHorizontal: 16,
